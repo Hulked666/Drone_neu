@@ -30,6 +30,16 @@ typedef struct{
 	float mag_z;
 }MagData_t;
 
+typedef struct{
+	float max_x;
+	float max_y;
+	float max_z;
+
+	float min_x;
+	float min_y;
+	float min_z;
+};
+
 
 HAL_StatusTypeDef BMM150_Init(uint8_t mode);
 

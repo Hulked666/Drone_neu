@@ -18,6 +18,9 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dshot.h"
+#include "bmm150.h"
+#include <stdbool.h>
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -31,7 +34,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -49,46 +51,9 @@ DMA_HandleTypeDef hdma_tim3_ch4_up;
 
 UART_HandleTypeDef huart2;
 
+MagData_t data;
+
 /* USER CODE BEGIN PV */
-
-
-static void BMM150_Compens_Test(void)
-{
-    static uint32_t last_uart_ms = 0;
-
-    uint32_t now_ms = HAL_GetTick();
-
-    if ((uint32_t)(now_ms - last_uart_ms) < 100U) {
-        return;
-    }
-
-    last_uart_ms = now_ms;
-
-    MagData_t magData;
-
-    HAL_StatusTypeDef status = BMM150_Compens(&magData);
-
-    char msg[128];
-    int len;
-
-    if (status != HAL_OK) {
-        len = snprintf(msg, sizeof(msg),
-                       "BMM150 COMPENS ERROR | HAL=%d\r\n",
-                       (int)status);
-    } else {
-        len = snprintf(msg, sizeof(msg),
-                       "BMM150 [uT] | X=%+.2f Y=%+.2f Z=%+.2f\r\n",
-                       (double)magData.mag_x,
-                       (double)magData.mag_y,
-                       (double)magData.mag_z);
-    }
-
-    if (len > 0 && len < (int)sizeof(msg)) {
-        HAL_UART_Transmit(&huart2, (uint8_t *)msg,
-                          (uint16_t)len, 100);
-    }
-}
-
 
 
 /* USER CODE END PV */
@@ -147,8 +112,10 @@ int main(void)
   MX_I2C2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  BMM150_Init(0x28);
 
+  BMM150_Init(0x00);
+
+  BMM150_Compens(&data);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -159,9 +126,9 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-	  BMM150_Compens_Test();
 
   /* USER CODE END 3 */
+}
 }
 
 /**
@@ -363,6 +330,18 @@ static void MX_TIM3_Init(void)
   sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
   sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
   if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_4) != HAL_OK)
   {
     Error_Handler();
   }

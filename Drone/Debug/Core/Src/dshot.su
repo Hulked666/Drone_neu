@@ -1,0 +1,4 @@
+../Core/Src/dshot.c:21:10:DSHOT_CreatePacket	32	static
+../Core/Src/dshot.c:41:19:DSHOT_PrepareBuffer	32	static
+../Core/Src/dshot.c:69:19:DSHOT_Send	48	static
+../Core/Src/dshot.c:113:6:HAL_TIM_PeriodElapsedCallback	24	static

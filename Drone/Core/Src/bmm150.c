@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <float.h>
 
 #define DEV_ADDR (0x13 << 1)
 #define CHIP_ID 0x40
@@ -167,7 +168,7 @@ HAL_StatusTypeDef BMM150_ReadTrim(TrimStruct_t *trimData){
 	return HAL_OK;
 }
 
-HAL_StatusTypeDef BMM150_Compens(MagData_t * compData){
+HAL_StatusTypeDef BMM150_Compens(MagData_t *compData){
 	if(compData == NULL){
 		return HAL_ERROR;
 	}

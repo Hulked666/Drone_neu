@@ -1,0 +1,4 @@
+../Core/Src/dshot.c:21:10:DSHOT_CreatePacket	3
+../Core/Src/dshot.c:41:19:DSHOT_PrepareBuffer	7
+../Core/Src/dshot.c:69:19:DSHOT_Send	7
+../Core/Src/dshot.c:113:6:HAL_TIM_PeriodElapsedCallback	4
