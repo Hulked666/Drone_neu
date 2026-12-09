@@ -38,7 +38,19 @@ typedef struct{
 	float min_x;
 	float min_y;
 	float min_z;
-};
+
+	float offset_x;
+	float offset_y;
+	float offset_z;
+
+	float range_x;
+	float range_y;
+	float range_z;
+
+	float scale_x;
+	float scale_y;
+	float scale_z;
+}MagCalib_t;
 
 
 HAL_StatusTypeDef BMM150_Init(uint8_t mode);
@@ -46,4 +58,14 @@ HAL_StatusTypeDef BMM150_Init(uint8_t mode);
 HAL_StatusTypeDef BMM150_Raw(MagnetRaw_t *magData);
 
 HAL_StatusTypeDef BMM150_Compens(MagData_t * compData);
+
+HAL_StatusTypeDef BMM150_Calib(MagCalib_t *data);
+
+HAL_StatusTypeDef BMM150_CalibUpdate(MagCalib_t *cal, MagData_t *data);
+
+HAL_StatusTypeDef BMM150_CalibCalc(MagCalib_t *data);
+
+HAL_StatusTypeDef BMM150_CalibApply(const MagCalib_t *calib, MagData_t *data);
+
+
 #endif /* INC_BMM150_H_ */

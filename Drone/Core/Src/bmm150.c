@@ -214,3 +214,81 @@ HAL_StatusTypeDef BMM150_Compens(MagData_t *compData){
 
 }
 
+HAL_StatusTypeDef BMM150_Calib(MagCalib_t *data){
+	if(data == NULL){
+		return HAL_ERROR;
+	}
+
+	data->max_x = -FLT_MAX;
+	data->max_y = -FLT_MAX;
+	data->max_z = -FLT_MAX;
+
+	data->min_x = FLT_MAX;
+	data->min_y = FLT_MAX;
+	data->min_z = FLT_MAX;
+
+	return HAL_OK;
+}
+
+HAL_StatusTypeDef BMM150_CalibUpdate(MagCalib_t *cal, MagData_t *data){
+	if((cal == NULL) || (data == NULL)){
+		return HAL_ERROR;
+	}
+
+	if(data->mag_x > cal->max_x){
+		cal->max_x = data->mag_x;
+	}
+	if(data->mag_y > cal->max_y){
+		cal->max_y = data->mag_y;
+	}
+	if(data->mag_z > cal->max_z){
+		cal->max_z = data->mag_z;
+	}
+
+	if(data->mag_x < cal->min_x){
+		cal->min_x = data->mag_x;
+	}
+	if(data->mag_y < cal->min_y){
+		cal->min_y = data->mag_y;
+	}
+	if(data->mag_z < cal->min_z){
+		cal->min_z = data->mag_z;
+	}
+	return HAL_OK;
+}
+
+HAL_StatusTypeDef BMM150_CalibCalc(MagCalib_t *data){
+	float avg = 0;
+	if(data == NULL){
+		return HAL_ERROR;
+	}
+
+	data->offset_x = (data->max_x + data->min_x)/2;
+	data->offset_y = (data->max_y + data->min_y)/2;
+	data->offset_z = (data->max_z + data->min_z)/2;
+
+	data->range_x = (data->max_x - data->min_x)/2;
+	data->range_y = (data->max_y - data->min_y)/2;
+	data->range_z = (data->max_z - data->min_z)/2;
+
+	avg = (data->range_x + data->range_y + data->range_z) / 3;
+	if((data->range_x <=0) || (data->range_y <= 0) || (data->range_z <= 0)){
+		return HAL_ERROR;
+	}
+
+	data->scale_x = avg / data->range_x;
+	data->scale_y = avg / data->range_y;
+	data->scale_z = avg / data->range_z;
+	return HAL_OK;
+}
+
+HAL_StatusTypeDef BMM150_CalibApply(const MagCalib_t *calib, MagData_t *data){
+	if((calib == NULL) || (data == NULL)){
+		return HAL_ERROR;
+	}
+	data->mag_x -= calib->offset_x;
+	data->mag_y -= calib->offset_y;
+	data->mag_z -= calib->offset_z;
+
+	return HAL_OK;
+}

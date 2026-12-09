@@ -51,10 +51,13 @@ DMA_HandleTypeDef hdma_tim3_ch4_up;
 
 UART_HandleTypeDef huart2;
 
-MagData_t data;
+
 
 /* USER CODE BEGIN PV */
-
+MagData_t data;
+MagCalib_t calib;
+volatile bool calibActive = true;
+static bool calibCalculated = false;
 
 /* USER CODE END PV */
 
@@ -85,6 +88,8 @@ int main(void)
 
   /* USER CODE BEGIN 1 */
 
+
+static HAL_StatusTypeDef magStatus;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -112,10 +117,19 @@ int main(void)
   MX_I2C2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
+  magStatus = BMM150_Init(0x00);
 
-  BMM150_Init(0x00);
+  if (magStatus != HAL_OK)
+  {
+      Error_Handler();
+  }
 
-  BMM150_Compens(&data);
+  magStatus = BMM150_Calib(&calib);
+
+  if (magStatus != HAL_OK)
+  {
+      Error_Handler();
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -126,6 +140,37 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
+	  magStatus = BMM150_Compens(&data);
+
+	  if (magStatus == HAL_OK)
+	  {
+	      if (calibActive)
+	      {
+
+	          magStatus = BMM150_CalibUpdate(&calib, &data);
+	      }
+	      else
+	      {
+
+	          if (!calibCalculated)
+	          {
+	              magStatus = BMM150_CalibCalc(&calib);
+
+	              if (magStatus == HAL_OK)
+	              {
+	                  calibCalculated = true;
+	              }
+	          }
+
+
+	          if (magStatus == HAL_OK && calibCalculated)
+	          {
+	              magStatus = BMM150_CalibApply(&calib, &data);
+	          }
+	      }
+	  }
+
+	  HAL_Delay(100);
 
   /* USER CODE END 3 */
 }
