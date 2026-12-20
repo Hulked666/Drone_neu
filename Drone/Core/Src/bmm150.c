@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <float.h>
+#include <math.h>
 
 #define DEV_ADDR (0x13 << 1)
 #define CHIP_ID 0x40
@@ -286,9 +287,42 @@ HAL_StatusTypeDef BMM150_CalibApply(const MagCalib_t *calib, MagData_t *data){
 	if((calib == NULL) || (data == NULL)){
 		return HAL_ERROR;
 	}
-	data->mag_x -= calib->offset_x;
-	data->mag_y -= calib->offset_y;
-	data->mag_z -= calib->offset_z;
-
+	data->mag_x =  (data->mag_x - calib->offset_x) * calib->scale_x;
+	data->mag_y =  (data->mag_y - calib->offset_y) * calib->scale_y;
+	data->mag_z =  (data->mag_z - calib->offset_z) * calib->scale_z;
 	return HAL_OK;
+}
+
+float BMM150_GetHeading(MagData_t *data){
+	if(data == NULL){
+		return NAN;
+	}
+	float x = data->mag_x;
+	float y = data->mag_y;
+
+	float angle = atan2f(-y,x);
+	angle = angle * (180.0f/3.14159265358979323846f);
+
+	if(angle < 0 ){
+		angle += 360;
+	}
+
+	return angle;
+}
+
+float BMM150_TiltHeading(const MagData_t *data, float pitch, float roll){
+	float angle;
+	float xmag = (data->mag_x * cosf(pitch)) + (data->mag_y * sinf(roll) * sinf(pitch)) + (data->mag_z * cosf(roll) * sinf(pitch));
+	float ymag = (data->mag_y * cosf(roll)) - (data->mag_z * sinf(roll));
+
+	angle = atan2f(-ymag,xmag);
+
+	angle = angle * (180.0f/3.14159265358979323846f);
+
+	if(angle < 0 ){
+		angle += 360;
+	}
+
+	return angle;
+
 }

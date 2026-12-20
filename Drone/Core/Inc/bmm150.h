@@ -67,5 +67,7 @@ HAL_StatusTypeDef BMM150_CalibCalc(MagCalib_t *data);
 
 HAL_StatusTypeDef BMM150_CalibApply(const MagCalib_t *calib, MagData_t *data);
 
+float BMM150_GetHeading(MagData_t *data);
 
+float BMM150_TiltHeading(const MagData_t *data, float pitch, float roll);
 #endif /* INC_BMM150_H_ */
