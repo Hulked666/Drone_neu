@@ -122,70 +122,47 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_StatusTypeDef bmiInitStatus;
   HAL_StatusTypeDef magInitStatus;
-  HAL_StatusTypeDef magStatus;
-
-  MagCalib_t magCalibration;
 
   char txBuffer[128];
+
+  MagCalib_t magCalibration = {0};
+
+
+  magCalibration.offset_x = 9.40f;
+  magCalibration.offset_y = -6.82f;
+  magCalibration.offset_z = -2.81f;
+
+  magCalibration.scale_x = 1.0716f;
+  magCalibration.scale_y = 0.9609f;
+  magCalibration.scale_z = 0.9745f;
+
 
   bmiInitStatus = BMI088_Init(0x01, 0x08, 0x08, 0x00, 0x02);
   magInitStatus = BMM150_Init(0x00);
 
+
   HAL_TIM_Base_Start(&htim2);
+
 
   if (bmiInitStatus != HAL_OK || magInitStatus != HAL_OK)
   {
-      const char msg[] = "Sensor-Initialisierung fehlgeschlagen\r\n";
-      HAL_UART_Transmit(&huart2, (uint8_t *)msg, sizeof(msg) - 1, 100);
-      Error_Handler();
-  }
+      int len = snprintf(
+          txBuffer,
+          sizeof(txBuffer),
+          "INIT FEHLER: BMI088=%d BMM150=%d\r\n",
+          (int)bmiInitStatus,
+          (int)magInitStatus
+      );
 
-
-  BMM150_Calib(&magCalibration);
-
-  const char startMsg[] = "BMM150 Kalibrierung: Sensor 20 Sekunden in alle Richtungen drehen!\r\n";
-  HAL_UART_Transmit(&huart2, (uint8_t *)startMsg, sizeof(startMsg) - 1, 100);
-
-  uint32_t calibStart = HAL_GetTick();
-  uint32_t samples = 0;
-
-  while ((HAL_GetTick() - calibStart) < 20000U)
-  {
-      if (BMM150_Compens(&magnet) == HAL_OK)
+      if (len > 0 && len < (int)sizeof(txBuffer))
       {
-          BMM150_CalibUpdate(&magCalibration, &magnet);
-          samples++;
+          HAL_UART_Transmit(&huart2, (uint8_t *)txBuffer,
+                            (uint16_t)len, 100);
       }
 
-      HAL_Delay(20);
-  }
-
-  if (samples == 0 || BMM150_CalibCalc(&magCalibration) != HAL_OK)
-  {
-      const char msg[] = "Magnetometer-Kalibrierung fehlgeschlagen\r\n";
-      HAL_UART_Transmit(&huart2, (uint8_t *)msg, sizeof(msg) - 1, 100);
       Error_Handler();
   }
 
-  int len = snprintf(
-      txBuffer,
-      sizeof(txBuffer),
-      "Kalibrierung fertig (%lu Messungen)\r\n"
-      "Offset: %.2f %.2f %.2f\r\n"
-      "Scale: %.4f %.4f %.4f\r\n",
-      (unsigned long)samples,
-      magCalibration.offset_x,
-      magCalibration.offset_y,
-      magCalibration.offset_z,
-      magCalibration.scale_x,
-      magCalibration.scale_y,
-      magCalibration.scale_z
-  );
-
-  if (len > 0 && len < (int)sizeof(txBuffer))
-  {
-      HAL_UART_Transmit(&huart2, (uint8_t *)txBuffer, (uint16_t)len, 100);
-  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -194,59 +171,70 @@ int main(void)
   {
     /* USER CODE END WHILE */
 
-	  imuStatus = IMU_Data(&data);
-	      magStatus = BMM150_Compens(&magnet);
+	     imuStatus = IMU_Data(&data);
 
-	      if (imuStatus == HAL_OK)
-	      {
-	          pitch = IMU_X_Filter(&data);
-	          roll  = IMU_Y_Filter(&data);
-	      }
 
-	      if (imuStatus == HAL_OK && magStatus == HAL_OK)
-	      {
-	          /* Gespeicherte Kalibrierung auf aktuelle Messung anwenden */
-	          BMM150_CalibApply(&magCalibration, &magnet);
+	     HAL_StatusTypeDef magStatus = BMM150_Compens(&magnet);
 
-	          /* Neigungskompensierten Heading berechnen */
-	          heading = BMM150_TiltHeading(&magnet, pitch, roll);
+	     if (imuStatus == HAL_OK && magStatus == HAL_OK)
+	     {
 
-	          int len = snprintf(
-	              txBuffer,
-	              sizeof(txBuffer),
-	              "Roll: %.2f | Pitch: %.2f | Heading: %.2f\r\n",
-	              roll * 57.29578f,
-	              pitch * 57.29578f,
-	              heading
-	          );
+	         pitch = IMU_X_Filter(&data);
+	         roll  = IMU_Y_Filter(&data);
 
-	          if (len > 0 && len < (int)sizeof(txBuffer))
-	          {
-	              HAL_UART_Transmit(
-	                  &huart2,
-	                  (uint8_t *)txBuffer,
-	                  (uint16_t)len,
-	                  100
-	              );
-	          }
-	      }
-	      else
-	      {
-	          int len = snprintf(
-	              txBuffer,
-	              sizeof(txBuffer),
-	              "IMU: %d | MAG: %d\r\n",
-	              (int)imuStatus,
-	              (int)magStatus
-	          );
 
-	          if (len > 0 && len < (int)sizeof(txBuffer))
-	          {
-	              HAL_UART_Transmit(&huart2, (uint8_t *)txBuffer, (uint16_t)len, 100);
-	          }
-	      }
+	         magStatus = BMM150_CalibApply(&magCalibration, &magnet);
 
-	      HAL_Delay(1000);
+	         if (magStatus == HAL_OK)
+	         {
+
+	             heading = BMM150_TiltHeading(&magnet, pitch, roll);
+
+
+	             int len = snprintf(
+	                 txBuffer,
+	                 sizeof(txBuffer),
+	                 "Roll: %.2f | Pitch: %.2f | Heading: %.2f\r\n",
+	                 roll * 57.29578f,
+	                 pitch * 57.29578f,
+	                 heading
+	             );
+
+	             if (len > 0 && len < (int)sizeof(txBuffer))
+	             {
+	                 HAL_UART_Transmit(
+	                     &huart2,
+	                     (uint8_t *)txBuffer,
+	                     (uint16_t)len,
+	                     100
+	                 );
+	             }
+	         }
+	     }
+	     else
+	     {
+	         int len = snprintf(
+	             txBuffer,
+	             sizeof(txBuffer),
+	             "IMU: %d | MAG: %d | I2C1: %lu | I2C2: %lu\r\n",
+	             (int)imuStatus,
+	             (int)magStatus,
+	             (unsigned long)hi2c1.ErrorCode,
+	             (unsigned long)hi2c2.ErrorCode
+	         );
+
+	         if (len > 0 && len < (int)sizeof(txBuffer))
+	         {
+	             HAL_UART_Transmit(
+	                 &huart2,
+	                 (uint8_t *)txBuffer,
+	                 (uint16_t)len,
+	                 100
+	             );
+	         }
+	     }
+
+	     HAL_Delay(100);
     /* USER CODE BEGIN 3 */
 
 

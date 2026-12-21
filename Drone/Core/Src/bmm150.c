@@ -90,6 +90,20 @@ HAL_StatusTypeDef BMM150_Init(uint8_t mode){
 	if(status != HAL_OK){
 		return status;
 	}
+	uint8_t rep_xy = 4;
+	uint8_t rep_z  = 14;
+
+	status = write_data(0x51, &rep_xy, 1);
+	if (status != HAL_OK)
+	{
+	    return status;
+	}
+
+	status = write_data(0x52, &rep_z, 1);
+	if (status != HAL_OK)
+	{
+	    return status;
+	}
 	status = read_data(MODE_ADDR, &mode_value,1);
 	if(status != HAL_OK){
 		return status;
@@ -312,7 +326,7 @@ float BMM150_GetHeading(MagData_t *data){
 
 float BMM150_TiltHeading(const MagData_t *data, float pitch, float roll){
 	float angle;
-	float xmag = (data->mag_x * cosf(pitch)) + (data->mag_y * sinf(roll) * sinf(pitch)) + (data->mag_z * cosf(roll) * sinf(pitch));
+	float xmag = (data->mag_x * cosf(pitch)) + (data->mag_y * sinf(roll) * sinf(pitch)) - (data->mag_z * cosf(roll) * sinf(pitch));
 	float ymag = (data->mag_y * cosf(roll)) - (data->mag_z * sinf(roll));
 
 	angle = atan2f(-ymag,xmag);
