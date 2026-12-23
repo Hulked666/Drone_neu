@@ -117,8 +117,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *timer)
         return;
     }
     __HAL_TIM_DISABLE_DMA(&htim3, TIM_DMA_UPDATE);
-    TIM3->CCER &= ~channelMask;
+
     TIM3->CR1 &= ~TIM_CR1_CEN;
+
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, 0);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, 0);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, 0);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, 0);
+
+    HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
+    __HAL_TIM_CLEAR_FLAG(&htim3, TIM_FLAG_UPDATE);
     HAL_StatusTypeDef status =
         HAL_TIM_DMABurst_WriteStop(&htim3, TIM_DMA_UPDATE);
     if (status != HAL_OK)

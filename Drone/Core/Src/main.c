@@ -120,49 +120,16 @@ int main(void)
   MX_I2C2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  HAL_StatusTypeDef bmiInitStatus;
-  HAL_StatusTypeDef magInitStatus;
-
-  char txBuffer[128];
-
-  MagCalib_t magCalibration = {0};
+  uint16_t motorThrottle[4] = {48, 48, 48, 48};
 
 
-  magCalibration.offset_x = 9.40f;
-  magCalibration.offset_y = -6.82f;
-  magCalibration.offset_z = -2.81f;
-
-  magCalibration.scale_x = 1.0716f;
-  magCalibration.scale_y = 0.9609f;
-  magCalibration.scale_z = 0.9745f;
+  static uint32_t dshotBuffer[72];
 
 
-  bmiInitStatus = BMI088_Init(0x01, 0x08, 0x08, 0x00, 0x02);
-  magInitStatus = BMM150_Init(0x00);
-
-
-  HAL_TIM_Base_Start(&htim2);
-
-
-  if (bmiInitStatus != HAL_OK || magInitStatus != HAL_OK)
-  {
-      int len = snprintf(
-          txBuffer,
-          sizeof(txBuffer),
-          "INIT FEHLER: BMI088=%d BMM150=%d\r\n",
-          (int)bmiInitStatus,
-          (int)magInitStatus
-      );
-
-      if (len > 0 && len < (int)sizeof(txBuffer))
-      {
-          HAL_UART_Transmit(&huart2, (uint8_t *)txBuffer,
-                            (uint16_t)len, 100);
-      }
-
-      Error_Handler();
-  }
-
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3);
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -171,70 +138,15 @@ int main(void)
   {
     /* USER CODE END WHILE */
 
-	     imuStatus = IMU_Data(&data);
+	    HAL_StatusTypeDef dshotStatus;
 
+	    dshotStatus = DSHOT_Send(
+	        motorThrottle,
+	        false,
+	        dshotBuffer
+	    );
 
-	     HAL_StatusTypeDef magStatus = BMM150_Compens(&magnet);
-
-	     if (imuStatus == HAL_OK && magStatus == HAL_OK)
-	     {
-
-	         pitch = IMU_X_Filter(&data);
-	         roll  = IMU_Y_Filter(&data);
-
-
-	         magStatus = BMM150_CalibApply(&magCalibration, &magnet);
-
-	         if (magStatus == HAL_OK)
-	         {
-
-	             heading = BMM150_TiltHeading(&magnet, pitch, roll);
-
-
-	             int len = snprintf(
-	                 txBuffer,
-	                 sizeof(txBuffer),
-	                 "Roll: %.2f | Pitch: %.2f | Heading: %.2f\r\n",
-	                 roll * 57.29578f,
-	                 pitch * 57.29578f,
-	                 heading
-	             );
-
-	             if (len > 0 && len < (int)sizeof(txBuffer))
-	             {
-	                 HAL_UART_Transmit(
-	                     &huart2,
-	                     (uint8_t *)txBuffer,
-	                     (uint16_t)len,
-	                     100
-	                 );
-	             }
-	         }
-	     }
-	     else
-	     {
-	         int len = snprintf(
-	             txBuffer,
-	             sizeof(txBuffer),
-	             "IMU: %d | MAG: %d | I2C1: %lu | I2C2: %lu\r\n",
-	             (int)imuStatus,
-	             (int)magStatus,
-	             (unsigned long)hi2c1.ErrorCode,
-	             (unsigned long)hi2c2.ErrorCode
-	         );
-
-	         if (len > 0 && len < (int)sizeof(txBuffer))
-	         {
-	             HAL_UART_Transmit(
-	                 &huart2,
-	                 (uint8_t *)txBuffer,
-	                 (uint16_t)len,
-	                 100
-	             );
-	         }
-	     }
-
-	     HAL_Delay(100);
+	    HAL_Delay(10);
     /* USER CODE BEGIN 3 */
 
 
