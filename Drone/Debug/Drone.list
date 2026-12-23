@@ -1779,7 +1779,7 @@ int main(void)
   MX_TIM3_Init();
  800126a:	f000 f93f 	bl	80014ec <MX_TIM3_Init>
   /* USER CODE BEGIN 2 */
-  uint16_t motorThrottle[4] = {48, 48, 48, 48};
+  uint16_t motorThrottle[4] = {48, 100, 200, 400};
  800126e:	4a11      	ldr	r2, [pc, #68]	@ (80012b4 <main+0x70>)
  8001270:	1d3b      	adds	r3, r7, #4
  8001272:	e892 0003 	ldmia.w	r2, {r0, r1}

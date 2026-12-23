@@ -120,7 +120,7 @@ int main(void)
   MX_I2C2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  uint16_t motorThrottle[4] = {48, 48, 48, 48};
+  uint16_t motorThrottle[4] = {48, 100, 200, 400};
 
 
   static uint32_t dshotBuffer[72];
