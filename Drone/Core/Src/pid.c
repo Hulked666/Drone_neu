@@ -48,5 +48,40 @@ float PID_CalcD(PID_t *buff, float current_gyro, float time){
 	return value;
 }
 
+float PID_CalcSum(PID_t *buff, float current, float goal, float time){
+	if(buff == NULL){
+		return 0.0f;
+	}
+	if(time <= 0.0f){
+		return 0.0f;
+	}
+	if(buff->max_output < 0.0f){
+		return 0.0f;
+	}
+
+	float value_p = PID_CalcP(buff, current,goal);
+	float value_i = PID_CalcI(buff, current, goal,time);
+	float value_d = PID_CalcD(buff,current, time);
+	float pid_value = value_p + value_i + value_d;
+	if(pid_value > buff->max_output){
+		pid_value = buff->max_output;
+	}
+	if(pid_value < -buff->max_output){
+		pid_value = -buff->max_output;
+	}
+
+	return pid_value;
+}
+
+HAL_StatusTypeDef PID_Reset(PID_t *buff, float current_gyro){
+	if(buff == NULL){
+		return HAL_ERROR;
+	}
+	buff->previous_gyro = current_gyro;
+	buff->integral_sum = 0;
+
+	return HAL_OK;
+}
+
 
 
