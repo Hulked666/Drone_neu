@@ -83,5 +83,31 @@ HAL_StatusTypeDef PID_Reset(PID_t *buff, float current_gyro){
 	return HAL_OK;
 }
 
+HAL_StatusTypeDef PID_Init(PID_t *buff, float max_output, float max_integral, float previous_gyro,
+		float kp, float ki, float kd){
+
+	if(buff == NULL){
+		return HAL_ERROR;
+	}
+	if(max_integral < 0){
+		return HAL_ERROR;
+	}
+	if(max_output < 0 ){
+		return HAL_ERROR;
+	}
+
+	buff->kp = kp;
+	buff->ki = ki;
+	buff->kd = kd;
+
+	buff->previous_gyro = previous_gyro;
+	buff->max_integral = max_integral;
+	buff->max_output = max_output;
+	buff->integral_sum = 0.0f;
+
+	return HAL_OK;
+
+}
+
 
 
