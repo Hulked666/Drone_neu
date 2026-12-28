@@ -1,6 +1,24 @@
 #include "main.h"
 #include <stdio.h>
 #include <stdint.h>
+//lowpass filter for CalcD
+float PID_LowPass(PID_t *buff, float current, float time){
+	if(buff == NULL){
+		return 0.0f;
+	}
+	if(buff->cutoff_freq <= 0.0f){
+		return 0.1f;
+	}
+	if(time <= 0.0f){
+		return 0.0f;
+	}
+
+	float r = 1.0f/((2.0f*3.1415f)*buff->cutoff_freq);
+	float alpha = time/(r + time);
+	float new_value = buff->filtered_gyro + alpha*(current - buff->filtered_gyro);
+	buff->filtered_gyro = new_value;
+	return new_value;
+}
 
 //calculates current deviation
 float PID_CalcP(PID_t *buff, float current, float goal){
@@ -42,9 +60,10 @@ float PID_CalcD(PID_t *buff, float current_gyro, float time){
 	if(buff == NULL){
 		return 0.0f;
 	}
-	float value = (current_gyro - buff->previous_gyro) / time;
+	PID_LowPass(buff,current_gyro, time);
+	float value = (buff->filtered_gyro - buff->previous_gyro) / time;
 	value *= -buff->kd;
-	buff->previous_gyro = current_gyro;
+	buff->previous_gyro = buff->filtered_gyro;
 	return value;
 }
 
@@ -79,12 +98,13 @@ HAL_StatusTypeDef PID_Reset(PID_t *buff, float current_gyro){
 	}
 	buff->previous_gyro = current_gyro;
 	buff->integral_sum = 0;
+	buff->filtered_gyro = current_gyro;
 
 	return HAL_OK;
 }
 
 HAL_StatusTypeDef PID_Init(PID_t *buff, float max_output, float max_integral, float previous_gyro,
-		float kp, float ki, float kd){
+		float kp, float ki, float kd,  float cutoff){
 
 	if(buff == NULL){
 		return HAL_ERROR;
@@ -93,6 +113,9 @@ HAL_StatusTypeDef PID_Init(PID_t *buff, float max_output, float max_integral, fl
 		return HAL_ERROR;
 	}
 	if(max_output < 0 ){
+		return HAL_ERROR;
+	}
+	if(cutoff <= 0 ){
 		return HAL_ERROR;
 	}
 
@@ -104,10 +127,14 @@ HAL_StatusTypeDef PID_Init(PID_t *buff, float max_output, float max_integral, fl
 	buff->max_integral = max_integral;
 	buff->max_output = max_output;
 	buff->integral_sum = 0.0f;
+	buff->filtered_gyro = previous_gyro;
+	buff->cutoff_freq = cutoff;
 
 	return HAL_OK;
 
 }
+
+
 
 
 

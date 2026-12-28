@@ -10,6 +10,8 @@ float kd;
 
 float previous_gyro;
 float integral_sum;
+float filtered_gyro;
+float cutoff_freq;
 
 float max_integral;
 float max_output;
